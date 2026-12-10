@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Fotos</title>
+<meta name="claude:search" content="A photo-viewer style utility for performers. Load nine personal photos and a reference portrait, then zoom out of one ordinary photo until the whole screen becomes a photomosaic of the portrait. Looks like a native iOS Photos app; similar to the Mozaic effect."><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#86868b;--ln:#e5e5ea;--card:#f2f2f7;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--fg:#f5f5f7;--mut:#8e8e93;--ln:#2c2c2e;--card:#1c1c1e}}
+:root[data-theme=dark]{--bg:#000;--fg:#f5f5f7;--mut:#8e8e93;--ln:#2c2c2e;--card:#1c1c1e}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,"SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#app{min-height:100%}
+.c{max-width:460px;margin:0 auto;padding:28px 20px 40px}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:24px 0 20px}
+h2{font-size:22px;margin:8px 0 14px;letter-spacing:-.01em}
+.m{color:var(--mut);font-size:14px}
+button,label.b{display:block;width:100%;border:0;border-radius:14px;background:var(--card);color:var(--fg);font:600 16px inherit;font-family:inherit;padding:16px;margin:10px 0;text-align:left;cursor:pointer}
+button.p{background:#0a84ff;color:#fff;text-align:center}
+button:disabled{opacity:.4}
+button.s{display:inline-block;width:auto;padding:6px 10px;margin:2px;font-size:13px}
+input[type=text]{width:100%;font:16px inherit;font-family:inherit;padding:14px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--fg);-webkit-user-select:text;user-select:text}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sl{aspect-ratio:3/4;border-radius:10px;background:var(--card);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:28px}
+.sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl .t{position:absolute;bottom:3px;left:3px;right:3px;display:flex;gap:3px;z-index:2}
+.sl .t button{margin:0;padding:3px 0;font-size:12px;text-align:center;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;flex:1}
+.sl .i{position:absolute;top:4px;left:5px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:1px 5px;z-index:2}
+.bar{height:4px;border-radius:2px;background:var(--ln);overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:#0a84ff}
+canvas#pv{width:100%;border-radius:12px;background:#000;margin:8px 0}
+#perf{position:fixed;inset:0;background:#000;touch-action:none;color:#fff}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hd{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 0 10px;text-align:center;background:linear-gradient(#000a,#0000);transition:opacity .35s;pointer-events:none}
+.hd b{display:block;font-size:15px}.hd span{font-size:11px;opacity:.7}
+.tb{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;padding:14px 0 calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(#0000,#000a);transition:opacity .35s}
+.tb button{width:auto;background:none;color:#fff;font-size:26px;padding:6px 18px;margin:0}
+#hz{position:absolute;top:0;right:0;width:64px;height:64px;z-index:6}
+.lib{position:absolute;inset:0;pointer-events:none;opacity:0;color:#fff}
+.lh{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:16px;text-shadow:0 1px 8px #000}.lh b{display:block;font-size:30px;letter-spacing:-.02em}.lh span{font-size:12px;opacity:.85}
+.ls{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:76px;font-size:14px;font-weight:600;padding:7px 14px;border-radius:16px;background:rgba(50,50,50,.55)}
+.lb{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:16px;right:16px;display:flex;justify-content:space-between;align-items:center}
+.lb i{width:44px;height:44px;border-radius:22px;background:rgba(50,50,50,.6);display:flex;align-items:center;justify-content:center}.lb b{padding:12px 36px;border-radius:24px;background:rgba(50,50,50,.6);font-size:15px}
+.nt{position:absolute;inset:0;background:#000;color:#fff;z-index:4;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 0;transition:transform .4s ease}.nt[hidden]{display:none}
+.nt .nb{display:inline-block;width:auto;margin:0;padding:10px 18px 10px 0;background:none;color:#ffb400;font-size:17px;font-weight:400;text-align:left}
+.nt textarea{width:100%;height:60%;background:none;border:0;outline:0;color:#fff;font:20px/1.4 -apple-system,Helvetica,Arial,sans-serif;resize:none;caret-color:#ffb400;-webkit-user-select:text;user-select:text}
+select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--fg)}
+.ar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;width:42px;height:42px;padding:0;margin:0;border-radius:21px;background:rgba(60,60,60,.55);color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s;z-index:3}
+.sp{position:absolute;inset:0;background:#07070a;color:#ffb347;font:13px/1.5 ui-monospace,Menlo,monospace;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 24px;overflow:auto;z-index:9}
+.sp[hidden]{display:none}
+.sp button,.sp input{font-family:inherit;border-radius:2px;border:1px solid #ffb347;background:none;color:#ffb347;font-size:13px;padding:9px;margin:4px 0;width:100%;text-align:left;font-weight:400}
+.sp input{-webkit-user-select:text;user-select:text}
+.sp .th{display:flex;gap:4px;flex-wrap:wrap}.sp .th img{width:44px;height:58px;object-fit:cover;border:1px solid #553;opacity:.6}.sp .th img.on{border-color:#ffb347;opacity:1}
+</style></head><body>
+<div id="app"></div><input type="file" id="f" hidden accept="image/jpeg,image/png,image/webp">
+<script>
+const CW=36,CH=36,COLS=80,ROWS=160,OW=24,OH=24;
+const AM=[[10,4,0],[140,55,8],[255,150,40],[255,235,200]],LUT=new Uint8Array(768);for(let l=0;l<256;l++){const s=l/255*3,i=Math.min(2,s|0),t=s-i;for(let h=0;h<3;h++)LUT[l*3+h]=AM[i][h]+(AM[i+1][h]-AM[i][h])*t}
+const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const lerp=(a,b,t)=>a+(b-a)*t,cl=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+let S={photos:Array(9).fill(null),lib:[],ref:null,name:'',set:{tint:.6,endpoint:'',kw:'listo',nw:2,entry:'notes'}},M=null,view='home',busy='',msg='',listening=false,fmode='lib',ftarget=null,wipe=false,working=false;
+/* ---------- storage (IndexedDB) ---------- */
+const db=new Promise((res,rej)=>{try{const r=indexedDB.open('mosaic',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const kv=(m,k,v)=>db.then(d=>new Promise((res,rej)=>{const s=d.transaction('kv',m==='get'?'readonly':'readwrite').objectStore('kv');const q=m==='get'?s.get(k):m==='set'?s.put(v,k):s.delete(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+const save=()=>kv('set','s',{photos:S.photos,lib:S.lib,ref:S.ref,name:S.name,set:S.set}).catch(()=>{msg='Storage unavailable: data will not persist.'});
+const U=new WeakMap(),url=b=>U.get(b)||(U.set(b,URL.createObjectURL(b)),U.get(b));
+/* ---------- image helpers ---------- */
+const bmp=async b=>{try{return await createImageBitmap(b,{imageOrientation:'from-image'})}catch(e){return createImageBitmap(b)}};
+const tick=()=>new Promise(z=>setTimeout(z));
+function cover(img,w,h,ay=.5){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';const r=Math.max(w/img.width,h/img.height),sw=w/r,sh=h/r;x.drawImage(img,(img.width-sw)/2,(img.height-sh)*ay,sw,sh,0,0,w,h);return c}
+function tile(x,b,v,dx,dy,dw,dh){if(v.f){x.save();x.translate(dx+dw,dy);x.scale(-1,1);x.drawImage(b,v.sx,v.sy,v.sw,v.sh,0,0,dw,dh);x.restore()}else x.drawImage(b,v.sx,v.sy,v.sw,v.sh,dx,dy,dw,dh)}
+const setSt=t=>document.querySelectorAll('.st').forEach(e=>e.textContent=t),setBar=p=>document.querySelectorAll('.bar i').forEach(e=>e.style.width=Math.round(p*100)+'%');
+/* ---------- mosaic engine ---------- */
+let PCp=null,PCs=null;
+function warm(pbs){if(PCp&&PCs.length===pbs.length&&PCs.every((b,i)=>b===pbs[i]))return PCp;PCs=pbs;return PCp=(async()=>{
+ const bms=await Promise.all(pbs.map(bmp)),dms=bms.map(duo),V=[],tiles=[],Fa=[];
+ bms.forEach((b,p)=>{for(const[sc,g]of[[1,1],[.65,3],[.45,4]])for(let j=0;j<g;j++)for(let i=0;i<g;i++)for(let f=0;f<2;f++){
+  const sw=b.width*sc,sh=sw,v={p,sx:g>1?(b.width-sw)*i/(g-1):0,sy:g>1?(b.height-sh)*j/(g-1):(b.height-sh)/2,sw,sh,f},c=document.createElement('canvas');c.width=OW;c.height=OH;
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';tile(x,dms[p],v,0,0,OW,OH);
+  const d=x.getImageData(0,0,OW,OH).data,q=new Float32Array(12);
+  for(let y=0;y<OH;y++)for(let z=0;z<OW;z++){const o=((y>=12?1:0)*2+(z>=12?1:0))*3,k=(y*OW+z)*4;q[o]+=d[k]/144;q[o+1]+=d[k+1]/144;q[o+2]+=d[k+2]/144}
+  Fa.push(...q);V.push(v);tiles.push(c)}});
+ return{bms,dms,V,tiles,F:Float32Array.from(Fa)}})().catch(e=>{PCp=null;throw e})}
+async function build(refB,pbs,tint,onp){
+ const{bms,dms,V,tiles,F}=await warm(pbs);onp(.2);
+ const rb=await bmp(refB),asp=COLS*CW/(ROWS*CH);let sw=rb.width,sh=sw/asp;if(sh>rb.height){sh=rb.height;sw=sh*asp}
+ const c1=document.createElement('canvas');c1.width=COLS*8;c1.height=ROWS*8;const x1=c1.getContext('2d');x1.imageSmoothingQuality='high';
+ x1.drawImage(rb,(rb.width-sw)/2,(rb.height-sh)*.2,sw,sh,0,0,c1.width,c1.height);
+ const c2=document.createElement('canvas');c2.width=COLS*2;c2.height=ROWS*2;const x2=c2.getContext('2d',{willReadFrequently:true});x2.imageSmoothingQuality='high';x2.drawImage(c1,0,0,c2.width,c2.height);
+ const d=x2.getImageData(0,0,c2.width,c2.height).data,lum=[];
+ for(let k=0;k<d.length;k+=4)lum.push(.3*d[k]+.59*d[k+1]+.11*d[k+2]);lum.sort((a,b)=>a-b);
+ const lo=lum[Math.floor(lum.length*.02)],kk=255/((lum[Math.floor(lum.length*.98)]-lo)||1),adj=v=>cl((v-lo)*kk,0,255);
+ const T=new Float32Array(COLS*ROWS*12),TC=new Float32Array(COLS*ROWS*3),W2=COLS*2;
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const k=((2*r+dy)*W2+2*c+dx)*4,o=i*12+(dy*2+dx)*3;for(let h=0;h<3;h++){T[o+h]=adj(d[k+h]);TC[i*3+h]+=T[o+h]/4}}}
+ for(let i=0;i<COLS*ROWS;i++){TC[i*3]=TC[i*3+1]=TC[i*3+2]=0;for(let qd=0;qd<4;qd++){const o=i*12+qd*3,l=cl(.3*T[o]+.59*T[o+1]+.11*T[o+2],0,255)|0;for(let h=0;h<3;h++){T[o+h]=LUT[l*3+h];TC[i*3+h]+=T[o+h]/4}}}onp(.4);
+ const n=bms.length,hr=Math.round(ROWS*.46),hc=COLS>>1,A=new Int32Array(COLS*ROWS).fill(-1),use=new Uint16Array(V.length),R=Float32Array.from({length:1024},()=>Math.random()*120),NV=V.length;let q=1;
+ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)A[(hr+dr)*COLS+hc+dc]=((dr||dc)?(q++)%n:0)*52;
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;if(A[i]>=0)continue;const L=c?A[i-1]:-2,Up=r?A[i-COLS]:-2,lp=L>=0?V[L].p:-2,up=Up>=0?V[Up].p:-2,oi=i*12;let bv=0,bd=1e18;
+  for(let v=0;v<NV;v++){const o=v*12;let e=use[v]*25+R[(i*7+v)&1023];for(let k=0;k<12;k++){const z=F[o+k]-T[oi+k];e+=z*z}
+   if(e>=bd)continue;if(v===L||v===Up)e+=1e6;if(V[v].p===lp)e+=400;if(V[v].p===up)e+=400;if(e<bd){bd=e;bv=v}}
+  A[i]=bv;use[bv]++}
+ onp(.8);
+ const ov=document.createElement('canvas');ov.width=COLS*OW;ov.height=ROWS*OH;const ox=ov.getContext('2d');
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;ox.drawImage(tiles[A[i]],c*OW,r*OH);ox.fillStyle='rgba('+(TC[i*3]|0)+','+(TC[i*3+1]|0)+','+(TC[i*3+2]|0)+','+tint+')';ox.fillRect(c*OW,r*OH,OW,OH)}
+ onp(1);return{V,bms,dms,A,TC,ov,hr,hc,tint}}
+async function buildOld(refB,pbs,tint,onp){
+ const bms=await Promise.all(pbs.map(bmp)),V=[],Fa=[],t=document.createElement('canvas');t.width=t.height=8;
+ const tx=t.getContext('2d',{willReadFrequently:true});
+ bms.forEach((b,p)=>{for(const[sc,g]of[[1,1],[.65,3],[.45,4]])for(let j=0;j<g;j++)for(let i=0;i<g;i++)for(let f=0;f<2;f++){
+  const sw=b.width*sc,sh=b.height*sc,v={p,sx:g>1?(b.width-sw)*i/(g-1):0,sy:g>1?(b.height-sh)*j/(g-1):0,sw,sh,f};
+  tx.clearRect(0,0,8,8);tile(tx,b,v,0,0,8,8);const d=tx.getImageData(0,0,8,8).data,q=new Float32Array(12);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const o=((y>>2)*2+(x>>2))*3,k=(y*8+x)*4;q[o]+=d[k]/16;q[o+1]+=d[k+1]/16;q[o+2]+=d[k+2]/16}
+  Fa.push(...q);V.push(v)}});
+ const F=Float32Array.from(Fa),rb=await bmp(refB),asp=COLS*CW/(ROWS*CH);
+ let sw=rb.width,sh=sw/asp;if(sh>rb.height){sh=rb.height;sw=sh*asp}
+ const c1=document.createElement('canvas');c1.width=COLS*8;c1.height=ROWS*8;const x1=c1.getContext('2d');x1.imageSmoothingQuality='high';
+ x1.drawImage(rb,(rb.width-sw)/2,(rb.height-sh)*.2,sw,sh,0,0,c1.width,c1.height);
+ const c2=document.createElement('canvas');c2.width=COLS*2;c2.height=ROWS*2;const x2=c2.getContext('2d',{willReadFrequently:true});x2.imageSmoothingQuality='high';x2.drawImage(c1,0,0,c2.width,c2.height);
+ const d=x2.getImageData(0,0,c2.width,c2.height).data,lum=[];
+ for(let k=0;k<d.length;k+=4)lum.push(.3*d[k]+.59*d[k+1]+.11*d[k+2]);lum.sort((a,b)=>a-b);
+ const lo=lum[Math.floor(lum.length*.02)],kk=255/((lum[Math.floor(lum.length*.98)]-lo)||1),adj=v=>cl((v-lo)*kk,0,255);
+ const T=new Float32Array(COLS*ROWS*12),TC=new Float32Array(COLS*ROWS*3),W2=COLS*2;
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const k=((2*r+dy)*W2+2*c+dx)*4,o=i*12+(dy*2+dx)*3;for(let h=0;h<3;h++){T[o+h]=adj(d[k+h]);TC[i*3+h]+=T[o+h]/4}}}
+ const n=bms.length,hr=Math.round(ROWS*.46),hc=COLS>>1,A=new Int32Array(COLS*ROWS).fill(-1),use=new Uint16Array(V.length);let q=1;
+ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)A[(hr+dr)*COLS+hc+dc]=((dr||dc)?(q++)%n:0)*52;
+ for(let r=0;r<ROWS;r++){
+  if(r%4===0){onp(.6*r/ROWS);await tick()}
+  for(let c=0;c<COLS;c++){const i=r*COLS+c;if(A[i]>=0)continue;const L=c?A[i-1]:-2,Up=r?A[i-COLS]:-2,lp=L>=0?V[L].p:-2,up=Up>=0?V[Up].p:-2;let bv=0,bd=1e18;
+   for(let v=0;v<V.length;v++){let e=use[v]*25+Math.random()*120;const o=v*12,oi=i*12;for(let k=0;k<12;k++){const z=F[o+k]-T[oi+k];e+=z*z}
+    if(v===L||v===Up)e+=1e6;if(V[v].p===lp)e+=400;if(V[v].p===up)e+=400;if(e<bd){bd=e;bv=v}}
+   A[i]=bv;use[bv]++}}
+ const ov=document.createElement('canvas');ov.width=COLS*OW;ov.height=ROWS*OH;const ox=ov.getContext('2d');ox.imageSmoothingQuality='high';
+ for(let r=0;r<ROWS;r++){if(r%5===0){onp(.6+.4*r/ROWS);await tick()}
+  for(let c=0;c<COLS;c++){const i=r*COLS+c,v=V[A[i]];tile(ox,bms[v.p],v,c*OW,r*OH,OW,OH);ox.fillStyle=`rgba(${TC[i*3]|0},${TC[i*3+1]|0},${TC[i*3+2]|0},${tint})`;ox.fillRect(c*OW,r*OH,OW,OH)}}
+ onp(1);return{V,bms,A,TC,ov,hr,hc,tint}}
+/* ---------- screens ---------- */
+const nPh=()=>S.photos.filter(Boolean).length,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const busyH=()=>busy?`<div class="bar"><i></i></div><div class="m st">${busy}</div>`:'';
+const H={
+home:()=>`<div class=c><h1>Mosaic</h1>${nPh()?'':'<p class=m>Start by adding your photos in PHOTO LIBRARY.</p>'}<button data-a=prep ${nPh()?'':'disabled'}>PERFORM</button><button data-a=lib>PHOTO LIBRARY</button><button data-a=por>PORTRAITS</button><button data-a=set>SETTINGS</button></div>`,
+lib:()=>`<div class=c><h2>Photo library</h2><p class=m>${nPh()}/9 photos. Slot 1 is the first photo shown. Photos are stored on this device only.</p><div class=g>${S.photos.map((p,i)=>p?`<div class=sl><img src="${url(p)}"><span class=i>${i?i+1:'1 · first'}</span><div class=t><button data-a=rep data-i=${i}>↻</button><button data-a=left data-i=${i}>◀</button><button data-a=del data-i=${i}>✕</button></div></div>`:`<div class=sl data-a=rep data-i=${i}>+</div>`).join('')}</div>${busyH()}<p class="m">${msg}</p><button data-a=addm>Add photos</button><button class=p data-a=home ${nPh()?'':'disabled'}>Confirm collection</button></div>`,
+set:()=>`<div class=c><h2>Settings</h2><p class=m>How the name is entered during the performance:</p><select id=en><option value=notes ${S.set.entry!=='voice'?'selected':''}>Notes keyboard (type the name, press return)</option><option value=voice ${S.set.entry==='voice'?'selected':''}>Voice + keyword</option></select><p class=m>Mosaic tint (how strongly photos take the portrait’s colour): <b>${Math.round(S.set.tint*100)}%</b>. Applies when the mosaic is next generated.</p><input type=range id=tint min=20 max=70 value=${S.set.tint*100} style="width:100%"><p class=m>Image API endpoint (optional). Use {q} for the name; it must return an image of that person. Without it, upload the portrait manually.</p><input type=text id=ep placeholder="https://…/portrait?name={q}" value="${esc(S.set.endpoint)}"><p class=m>Keyword: you say the name, then this word (or phrase). The words just before it become the name.</p><input type=text id=kw value="${esc(S.set.kw)}"><p class=m>Max words kept before the keyword: <input type=number id=nw min=1 max=4 value=${S.set.nw} style="width:60px;padding:6px"></p><button data-a=wipe style="margin-top:20px">${wipe?'Tap again to delete everything':'Delete all stored data'}</button><button class=p data-a=home>Done</button></div>`,
+prep:()=>`<div class=c><h2>Prepare</h2><p class=m>Optional: type the name here, or just start and say it later with the keyword.</p><input type=text id=nm placeholder="Name of the person" value="${esc(S.name)}">${SR?`<button data-a=mic>${listening?'● Listening… say the name, then “'+esc(S.set.kw)+'”':'Listen for name + keyword'}</button><p class=m>Nothing is recorded or stored except the captured name. The browser’s speech service processes the audio while listening.</p>`:'<p class=m>Speech recognition is not available in this browser. Type the name.</p>'}${S.set.endpoint?'<button data-a=api>Fetch portrait from API</button>':''}${busyH()}<p class="m">${msg}</p><button class=p data-a=start ${nPh()?'':'disabled'}>Start</button><p class=m>The phone shows your first photo. When you say the name and the keyword, the mosaic builds itself.</p><button data-a=home>Back</button></div>`};
+function perfH(){return`<div id=perf><canvas id=cv></canvas><div class=hd id=hd><b>Hoy</b><span>${new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long'})}</span></div><div class=tb id=tb><button data-a=heart id=hrt>♡</button></div><button data-a=up id=up class=ar><svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2.5 stroke-linecap=round stroke-linejoin=round><path d="M6 15l6-6 6 6"/></svg></button><div class=lib id=lib><div class=lh><b>Library</b><span>${(COLS*ROWS).toLocaleString('en-US')} Items</span></div><div class=ls>Select</div><div class=lb><i><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=#fff stroke-width=2><rect x=4 y=4 width=16 height=16 rx=4 /></svg></i><b>Library</b><i><svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=#fff stroke-width=2 stroke-linecap=round><circle cx=11 cy=11 r=6 /><path d="M16 16l4 4"/></svg></i></div></div><div class=nt id=nt hidden><button class=nb data-a=golib>‹ Notas</button><textarea id=ntx enterkeyhint=done autocapitalize=words autocomplete=off autocorrect=off spellcheck=false></textarea></div><div id=hz></div>
+<div class=sp id=sp hidden><div>// ops</div><input id=snm value="${esc(S.name)}" placeholder="name"><button data-a=sref>replace portrait</button><div>initial photo (then regenerate):</div><div class=th id=th></div><button data-a=sregen>generate from name (enter)</button><div class="bar"><i></i></div><div class=st></div><button data-a=sauto>auto zoom-out (9s)</button><button data-a=sreset>restart routine</button><canvas id=sv style="width:90px;background:#000;display:block;margin:6px 0"></canvas><button data-a=snext>prepare next performance</button><button data-a=sexit>exit to home</button><button data-a=sclose>close</button></div></div>`}
+H.por=()=>`<div class=c><h2>Portraits</h2><p class=m>One clear, front-facing photo per person, named the way you will say it. When the keyword is heard, the app picks the matching portrait and builds the mosaic by itself.</p>${S.lib.map((e,i)=>`<div style="display:flex;gap:10px;align-items:center;margin:8px 0"><img src="${url(e.blob)}" style="width:48px;height:60px;object-fit:cover;border-radius:8px"><input type=text class=pn data-i=${i} value="${esc(e.name)}"><button class=s data-a=delp data-i=${i}>✕</button></div>`).join('')}${busyH()}<p class=m>${msg}</p><button data-a=addp>Add portraits</button><button class=p data-a=home>Done</button></div>`;
+async function addPortraits(files){busy='Adding portraits…';busyP=0;msg='';render();let n=0;for(const f of files){try{const b=await bmp(f),k=Math.min(1,1200/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const blob=await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(),'image/jpeg',.9));S.lib.push({name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').replace(/\b\w/g,m=>m.toUpperCase()),blob})}catch(e){msg='Could not read '+f.name}busyP=++n/files.length;setBar(busyP)}busy='';await save();render()}
+function render(){if(view==='perf'){if(msg)setSt(msg);return}app.innerHTML=H[view]();if(view==='prep'&&M){const p=$('#pv');if(p){p.width=360;p.height=600;p.getContext('2d').drawImage(M.ov,0,0,360,600)}}
+ const nm=$('#nm');if(nm)nm.oninput=()=>{S.name=nm.value;save()};const ti=$('#tint');if(ti)ti.oninput=()=>{S.set.tint=ti.value/100;save()};const ep=$('#ep');if(ep)ep.oninput=()=>{S.set.endpoint=ep.value.trim();save()};const kw=$('#kw');if(kw)kw.oninput=()=>{S.set.kw=kw.value.trim();save()};const en=$('#en');if(en)en.onchange=()=>{S.set.entry=en.value;save()};const ni=$('#nw');if(ni)ni.oninput=()=>{S.set.nw=cl(+ni.value||2,1,4);save()};if(busy)setBar(busyP)}
+let busyP=0;
+/* ---------- actions ---------- */
+async function addFiles(files,target){const emp=S.photos.map((p,i)=>p?-1:i).filter(i=>i>=0);const slots=target!=null?[target,...emp.filter(i=>i!==target)]:emp;files=[...files].slice(0,slots.length);msg='';let n=0;
+ for(const f of files){busy=`Processing ${++n} of ${files.length}`;busyP=n/files.length;render();try{const c=cover(await bmp(f),720,960);S.photos[slots.shift()]=await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),'image/jpeg',.9))}catch(e){msg='Could not read '+f.name+' (use JPEG, PNG or WebP).'}}
+ busy='';M=null;await save();render()}
+function openPicker(mode,target,multi){fmode=mode;ftarget=target;const f=$('#f');f.multiple=!!multi;f.value='';f.click()}
+$('#f').onchange=async e=>{const fs=e.target.files;if(!fs.length)return;if(fmode==='ref'){S.ref=fs[0];manualRef=true;M=null;msg='Portrait loaded. Regenerate the mosaic.';await save();if(view==='perf')setSt('portrait replaced: regenerate');else render()}else if(fmode==='por')addPortraits(fs);else addFiles(fs,ftarget)};
+async function gen(){if(working)return;if(!S.ref){msg='No portrait for that name. Add it in PORTRAITS.';return render()}if(!nPh()){msg='Add photos first.';return render()}
+ working=true;msg='';busy='Preparing…';if(view!=='perf')render();const prog=p=>{busyP=p;setBar(p);setSt(`Generating ${Math.round(p*100)}%`)};
+ try{const m=await build(S.ref,S.photos.filter(Boolean),S.set.tint,prog);M=m;msg='';if(view==='perf'){setSt('ready');u=ut=notesOpen?0:U0;px=py=0;prevSv();if(pendingUp){pendingUp=false;auto()}}}catch(e){if(view!=='perf')M=null;msg='Generation failed: '+(e.message||e)+'. Check the photos and try again.';setSt(msg)}
+ busy='';working=false;if(view!=='perf')render()}
+let rec=null;const nzw=w=>w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+function stopListen(){const r=rec;rec=null;listening=false;try{r&&r.stop()}catch(e){}}
+function mic(){if(rec){stopListen();return render()}
+ if(!SR){msg='Speech recognition is not available in this browser. Type the name.';return render()}
+ const kw=S.set.kw.split(/\s+/).map(nzw).filter(Boolean);if(!kw.length){msg='Set a keyword in Settings first.';return render()}
+ const r=new SR(),segs=[];r.lang='es-ES';r.continuous=true;r.interimResults=true;rec=r;listening=true;msg='';
+ r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const ow=e.results[i][0].transcript.trim().split(/\s+/).filter(Boolean),nw=ow.map(nzw);segs[i]=ow;let k=-1;
+  for(let j=0;j+kw.length<=nw.length;j++)if(kw.every((w,q)=>nw[j+q]===w))k=j;if(k<0)continue;
+  let nm=ow.slice(0,k);if(!nm.length&&i>0)nm=segs[i-1]||[];nm=nm.slice(-S.set.nw).map(w=>w.replace(/[.,;:!?¿¡"]/g,'')).filter(Boolean);if(!nm.length)continue;
+  capture(nm.map(w=>w[0].toUpperCase()+w.slice(1)).join(' '));return}};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){stopListen();msg='Microphone permission was denied.';render()}};
+ r.onend=()=>{if(rec===r){try{r.start()}catch(e){}}};
+ try{r.start()}catch(e){stopListen();msg='Could not start the microphone.'}render()}
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function pick(name){const t=name.split(/\s+/).map(nzw).filter(Boolean);let best=null,bs=0;for(const e of S.lib){const w=e.name.split(/\s+/).map(nzw).filter(Boolean);if(!w.length)continue;let m=0;for(const a of t)if(w.some(b=>lev(a,b)<=Math.floor(Math.max(a.length,b.length)/4)))m++;const s=m/Math.max(t.length,w.length);if(s>bs){bs=s;best=e}}
+ if(best&&bs>=.5){S.ref=best.blob;S.name=best.name;const n=$('#snm');if(n)n.value=best.name;return true}return false}
+async function capture(name){stopListen();manualRef=false;S.name=name;S.ref=null;msg='Name captured: '+name+'.';render();if(pick(name)){await save();return gen()}if(S.set.endpoint){if(await api())return gen()}else{msg+=' No portrait in PORTRAITS matches that name. Upload one and generate.'}await save();render()}
+async function api(){const nm=S.name.trim();if(!nm){msg='Type the name first.';return render()}try{const r=await fetch(S.set.endpoint.replace('{q}',encodeURIComponent(nm)));const b=await r.blob();if(!r.ok||!b.type.startsWith('image/'))throw Error('endpoint did not return an image');S.ref=b;await save();msg='Portrait fetched. Verify it is the right person, then generate.'}catch(e){msg='Could not fetch portrait: '+e.message+'. Upload one manually.'}render();return msg.startsWith('Portrait fetched')}
+async function act(a,d){const i=+d.i;
+ if(a==='prep')return startPerf();if(a==='home'||a==='lib'||a==='set'||a==='prep'||a==='por'){stopListen();view=a;msg='';wipe=false;return render()}
+ if(a==='rep')return openPicker('lib',i,true);if(a==='addm')return openPicker('lib',null,true);
+ if(a==='del'){S.photos[i]=null;M=null;await save();return render()}
+ if(a==='left'&&i>0){[S.photos[i-1],S.photos[i]]=[S.photos[i],S.photos[i-1]];M=null;await save();return render()}
+ if(a==='wipe'){if(!wipe){wipe=true;return render()}await kv('del','s').catch(()=>{});S={photos:Array(9).fill(null),lib:[],ref:null,name:'',set:{tint:.6,endpoint:'',kw:'listo',nw:2,entry:'notes'}};M=null;wipe=false;return render()}
+ if(a==='mic')return mic();if(a==='addp')return openPicker('por',null,true);if(a==='delp'){S.lib.splice(i,1);await save();return render()}if(a==='ref')return openPicker('ref');if(a==='api')return api();if(a==='gen')return gen();
+ if(a==='start')return startPerf();
+ if(a==='heart'){const h=$('#hrt');h.textContent=h.textContent==='♡'?'♥':'♡';h.style.color=h.textContent==='♥'?'#ff375f':'#fff';return}
+ if(a==='sclose')return($('#sp').hidden=true,S.name=$('#snm').value,save());
+ if(a==='sref')return openPicker('ref');if(a==='sregen'){stopListen();S.name=$('#snm').value;if(!manualRef)pick(S.name);save();return gen()}
+ if(a==='sinit'){[S.photos[0],S.photos[i]]=[S.photos[i],S.photos[0]];await save();setSt('initial photo changed: regenerate');return thumbs()}
+ if(a==='golib')return goLib();if(a==='up'){if(!M){pendingUp=true;return}return auto()}if(a==='sauto')return auto();if(a==='sreset'){ut=U0;px=py=0;$('#sp').hidden=true;return}
+ if(a==='snext'||a==='sexit'){perfStop();S.name='';S.ref=null;M=null;save();view=a==='snext'?'prep':'home';return render()}}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset)});
+app.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('pn')){S.lib[+t.dataset.i].name=t.value;save()}});
+/* ---------- performance ---------- */
+let cv,u=0,ut=0,px=0,py=0,dpr=1,raf=0;const P=new Map();let pd=0,taps=[];
+function cam(){const W=cv.width,Hh=cv.height,gw=COLS*CW,gh=ROWS*CH,s0=Math.min(W,Hh*.75)/CW,smin=Math.min(W/gw,Hh/gh)*.96,L=Math.log(s0/smin),s=s0*Math.exp(-u*L),e=sm(0,1,u),w=1-sm(.8,1,u);
+ const fit=(v,sz,view)=>sz*s<=view?(view-sz*s)/2:cl(v,view-sz*s,0);
+ return{s,L,tx:fit(W/2-lerp((M.hc+.5)*CW,gw/2,e)*s+px*w,gw,W),ty:fit(Hh/2-lerp((M.hr+.5)*CH,gh/2,e)*s+py*w,gh,Hh)}}
+let pendingUp=false,heroB=null,manualRef=false;function duo(b){const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);const im=x.getImageData(0,0,c.width,c.height),d=im.data,h=new Uint32Array(256),N=d.length/4;for(let k=0;k<d.length;k+=4)h[(.3*d[k]+.59*d[k+1]+.11*d[k+2])|0]++;let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=h[i];if(a>=N*.02){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=h[i];if(a>=N*.02){hi=i;break}}const k2=255/((hi-lo)||1);for(let k=0;k<d.length;k+=4){const l=cl((.3*d[k]+.59*d[k+1]+.11*d[k+2]-lo)*k2,0,255)|0;d[k]=LUT[l*3];d[k+1]=LUT[l*3+1];d[k+2]=LUT[l*3+2]}x.putImageData(im,0,0);return c}
+function drawT(x,v,x0,y0,w,h,da){tile(x,M.bms[v.p],v,x0,y0,w,h);if(da>.01){x.globalAlpha=da;tile(x,M.dms[v.p],v,x0,y0,w,h);x.globalAlpha=1}}
+function drawHero(x,tx,ty,tp,th,a,da){const c=M.hc,r=M.hr,i=r*COLS+c,v=M.V[M.A[i]],b=M.bms[v.p],d=M.dms[v.p],e=sm(120,400,tp),X=Math.floor(tx+c*tp),W=Math.ceil(tp),Y=ty+r*th,dh=th*(1+e/3),y0=Y-(dh-th)/2,sy=(b.height-b.width)/2*(1-e),sh=b.width+(b.height-b.width)*e;
+ x.drawImage(b,0,sy,b.width,sh,X,y0,W,dh);if(da>.01){x.globalAlpha=da;x.drawImage(d,0,sy,b.width,sh,X,y0,W,dh);x.globalAlpha=1}
+ if(a>.004){x.fillStyle='rgba('+(M.TC[i*3]|0)+','+(M.TC[i*3+1]|0)+','+(M.TC[i*3+2]|0)+','+a+')';x.fillRect(X,Y,W,th)}
+ const ma=1-sm(0,.1,u);if(ma>.01){x.fillStyle='rgba(0,0,0,'+ma+')';const R=(p,q,w,h)=>{if(w>0&&h>0)x.fillRect(p,q,w,h)},cw=cv.width,ch=cv.height;R(0,0,cw,y0);R(0,y0+dh,cw,ch-y0-dh);R(0,y0,X,dh);R(X+W,y0,cw-X-W,dh)}}
+let ntm=0,nDone=false,notesOpen=false,U0=.28;
+function noteDone(){const t=$('#ntx');if(nDone||!t)return;const v=t.value.replace(/\s+/g,' ').trim();if(!v)return;nDone=true;clearTimeout(ntm);capture(v)}
+function notes(){const n=$('#nt'),t=$('#ntx');n.hidden=false;notesOpen=true;nDone=false;t.focus();t.oninput=()=>{if(nDone)return;clearTimeout(ntm);if(t.value.trim())ntm=setTimeout(noteDone,3000)}}
+function goLib(){const n=$('#nt'),t=$('#ntx');clearTimeout(ntm);noteDone();t.blur();n.style.transition='transform .4s ease,opacity .4s ease';n.style.transform='scale(.94)';n.style.opacity='0';setTimeout(()=>{n.hidden=true},420);notesOpen=false;if(M){u=ut=U0;px=py=0}}
+function heroOnly(){const x=cv.getContext('2d'),W=cv.width,Hh=cv.height,w=Math.min(W,Hh*.75),h=w/.75;x.fillStyle='#000';x.fillRect(0,0,W,Hh);if(heroB){x.imageSmoothingQuality='high';x.drawImage(heroB,(W-w)/2,(Hh-h)/2,w,h)}}
+function frame(){if(!M)return heroOnly();const x=cv.getContext('2d'),{s,tx,ty}=cam(),tp=CW*s,th=CH*s;x.fillStyle='#000';x.fillRect(0,0,cv.width,cv.height);x.imageSmoothingQuality='high';
+ if(tp<=OW){x.drawImage(M.ov,tx,ty,COLS*tp,ROWS*th);return}
+ const a=M.tint*(1-sm(OW,200,tp)),da=1-sm(OW,340,tp),hs=M.hr*COLS+M.hc,c0=Math.max(0,Math.floor(-tx/tp)),c1=Math.min(COLS-1,Math.floor((cv.width-tx)/tp)),r0=Math.max(0,Math.floor(-ty/th)),r1=Math.min(ROWS-1,Math.floor((cv.height-ty)/th));
+ for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=r*COLS+c,v=M.V[M.A[i]],x0=Math.floor(tx+c*tp),x1=Math.floor(tx+(c+1)*tp),y0=Math.floor(ty+r*th),y1=Math.floor(ty+(r+1)*th);
+  if(i===hs)continue;drawT(x,v,x0,y0,x1-x0,y1-y0,da);if(a>.004){x.fillStyle=`rgba(${M.TC[i*3]|0},${M.TC[i*3+1]|0},${M.TC[i*3+2]|0},${a})`;x.fillRect(x0,y0,x1-x0,y1-y0)}}drawHero(x,tx,ty,tp,th,a,da)}
+function loop(){if(view!=='perf')return;u+=(ut-u)*.18;if(Math.abs(ut-u)<1e-4)u=ut;if(u>.97)px=py=0;frame();const o=Math.abs(u)<.02&&!P.size?1:0;$('#hd').style.opacity=o;$('#tb').style.opacity=o;$('#tb').style.pointerEvents=o?'auto':'none';const up=$('#up'),vis=u<.08;$('#lib').style.opacity=sm(.04,.18,u);up.style.opacity=vis?1:0;up.style.pointerEvents=vis?'auto':'none';raf=requestAnimationFrame(loop)}
+function size(){dpr=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr)}
+function pinchD(){const p=[...P.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0}
+function startPerf(){if(!nPh())return;stopListen();view='perf';app.innerHTML=perfH();cv=$('#cv');size();u=ut=0;px=py=0;thumbs();warm(S.photos.filter(Boolean)).catch(()=>{});$('#snm').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();act('sregen',{})}};heroB=null;bmp(S.photos.find(Boolean)).then(b=>heroB=b);
+ try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);pd=pinchD()};
+ cv.onpointermove=e=>{const o=P.get(e.pointerId);if(!o||!M)return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const d=pinchD();if(pd&&d)ut=cl(ut-Math.log(d/pd)/cam().L,-.3,1);pd=d}else{px+=(e.clientX-o[0])*dpr;py+=(e.clientY-o[1])*dpr}};
+ cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);pd=pinchD()};
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(!M)return;ut=cl(ut+e.deltaY*.0006,-.3,1)},{passive:false});
+ $('#hz').onclick=()=>{const n=Date.now();taps=taps.filter(t=>n-t<2500);taps.push(n);if(taps.length>=5){taps=[];$('#sp').hidden=false;thumbs();prevSv()}};
+ addEventListener('resize',size);raf=requestAnimationFrame(loop);try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}if(!M){if(S.ref||(S.name.trim()&&pick(S.name)))gen();else if(S.set.entry==='voice')mic();else notes()}}
+function perfStop(){pendingUp=false;manualRef=false;stopListen();cancelAnimationFrame(raf);removeEventListener('resize',size);try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+function thumbs(){const t=$('#th');if(t)t.innerHTML=S.photos.map((p,i)=>p?`<img src="${url(p)}" class="${i?'':'on'}" data-a=sinit data-i=${i}>`:'').join('')}
+function prevSv(){const c=$('#sv');if(c&&M){c.width=90;c.height=180;c.getContext('2d').drawImage(M.ov,0,0,90,180)}}
+function auto(){if(!M)return;$('#sp').hidden=true;const t0=performance.now(),a=ut;(function k(t){const p=Math.min(1,(t-t0)/9000);ut=lerp(a,1,sm(0,1,p));if(p<1&&view==='perf')requestAnimationFrame(k)})(t0)}
+/* ---------- boot ---------- */
+(async()=>{try{const d=await kv('get','s');if(d){S={...S,...d,set:{...S.set,...d.set}};if(!Array.isArray(S.photos)||S.photos.length!==9)S.photos=Array(9).fill(null)}}catch(e){msg='Storage unavailable: data will not persist.'}view=nPh()?'home':'lib';render()})();
+</script></body></html>
